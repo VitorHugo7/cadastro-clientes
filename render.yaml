@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: cadastro-clientes-web-ii
+    branch: trabalho-final-ii
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /?acao=saude
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false

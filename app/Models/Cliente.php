@@ -13,7 +13,9 @@ final class Cliente
     public function listar(string $busca = ''): array
     {
         $consulta = $this->banco->prepare('SELECT * FROM clientes
-            WHERE nome LIKE :nome OR email LIKE :email OR cidade LIKE :cidade
+            WHERE LOWER(nome) LIKE LOWER(:nome)
+                OR LOWER(email) LIKE LOWER(:email)
+                OR LOWER(cidade) LIKE LOWER(:cidade)
             ORDER BY id DESC');
         $consulta->execute([
             'nome' => '%' . $busca . '%',

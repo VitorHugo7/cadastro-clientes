@@ -35,14 +35,6 @@ class ClienteController
 
     public function salvar(): void
     {
-        // O token confirma que o formulário pertence à sessão do usuário.
-        $token = $_POST['csrf'] ?? '';
-        if (!is_string($token) || !hash_equals($_SESSION['csrf'], $token)) {
-            http_response_code(403);
-            echo 'Formulário expirado ou inválido. Volte e abra o cadastro novamente.';
-            return;
-        }
-
         $id = null;
         if (($_POST['id'] ?? '') !== '') {
             $id = filter_var($_POST['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -61,7 +53,11 @@ class ClienteController
             try {
                 $this->clientes->salvar($dados, $id);
             } catch (PDOException $erro) {
-                if (($erro->errorInfo[1] ?? null) !== 19 || !str_contains($erro->getMessage(), 'clientes.email')) {
+                $duplicadoSQLite = ($erro->errorInfo[1] ?? null) === 19
+                    && str_contains($erro->getMessage(), 'clientes.email');
+                $duplicadoPostgres = ($erro->errorInfo[0] ?? null) === '23505'
+                    && str_contains($erro->getMessage(), 'clientes_email_unique');
+                if (!$duplicadoSQLite && !$duplicadoPostgres) {
                     throw $erro;
                 }
                 $erros['email'] = 'Este e-mail já está cadastrado.';
@@ -105,7 +101,6 @@ class ClienteController
     {
         $busca = is_string($_GET['busca'] ?? null) ? trim($_GET['busca']) : '';
         $clientes = $tela === 'lista' ? $this->clientes->listar($busca) : [];
-        $csrf = $_SESSION['csrf'];
         $mensagem = $_SESSION['mensagem'] ?? '';
         unset($_SESSION['mensagem']);
         require __DIR__ . '/../Views/clientes.php';

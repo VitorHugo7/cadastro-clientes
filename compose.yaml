@@ -1,0 +1,27 @@
+# Ambiente de teste local; estas credenciais não são usadas na nuvem.
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8097:80"
+    environment:
+      APP_ENV: test
+      DATABASE_URL: postgresql://cadastro:senha_local_teste@banco:5432/cadastro?sslmode=disable
+    depends_on:
+      banco:
+        condition: service_healthy
+  banco:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: cadastro
+      POSTGRES_USER: cadastro
+      POSTGRES_PASSWORD: senha_local_teste
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadastro -d cadastro"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  dados_postgres:

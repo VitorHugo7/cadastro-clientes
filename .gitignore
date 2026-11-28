@@ -4,3 +4,7 @@
 APRESENTACAO.md
 /.vscode/
 apresentacao.md
+.env
+.env.*
+!.env.example
+__pycache__/

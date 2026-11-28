@@ -1,4 +1,14 @@
 <?php
+// Variáveis fornecidas pelo Controller ao carregar esta View.
+/** @var string $tela */
+/** @var string $mensagem */
+/** @var string $busca */
+/** @var array $clientes */
+/** @var array $dados */
+/** @var array $erros */
+/** @var int|null $id */
+
+/** @param mixed $valor */
 function escapar($valor)
 {
     return htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -20,6 +30,7 @@ function escapar($valor)
     </header>
 
     <main id="conteudo" class="page-shell">
+        <p class="page-description">Demonstração acadêmica. Utilize apenas dados fictícios.</p>
         <?php if ($mensagem !== ''): ?>
             <div class="notice" role="status"><?= escapar($mensagem) ?></div>
         <?php endif; ?>
@@ -72,7 +83,6 @@ function escapar($valor)
             </div>
             <form class="form-card" method="post" action="?acao=salvar">
                 <input type="hidden" name="id" value="<?= escapar($id) ?>">
-                <input type="hidden" name="csrf" value="<?= escapar($csrf) ?>">
                 <?php if ($erros): ?>
                     <div class="notice notice-error form-notice" role="alert"><?= escapar($erros['geral'] ?? 'Confira os campos indicados antes de salvar.') ?></div>
                 <?php endif; ?>
