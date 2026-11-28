@@ -4,9 +4,26 @@ Continuação do projeto de Programação para Web II: aplicação em **PHP 8.3,
 
 ## Situação da publicação
 
-A hospedagem escolhida é **Render**, com **PostgreSQL no Neon**. Os arquivos de implantação estão preparados. A publicação depende da conexão das contas e da configuração de `DATABASE_URL`. A URL pública ainda não foi emitida nesta etapa. O endereço local não substitui a URL exigida para a entrega.
+A aplicação está publicada no **Render**, com **PostgreSQL 16 no Neon**.
+
+**URL de acesso:** [https://cadastro-clientes-web-ii.onrender.com/](https://cadastro-clientes-web-ii.onrender.com/)
+
+**Código desta entrega:** [branch trabalho-final-ii](https://github.com/VitorHugo7/cadastro-clientes/tree/trabalho-final-ii).
+
+| Componente | Configuração |
+|---|---|
+| Aplicação | PHP 8.3 e Apache em Docker |
+| Hospedagem | Render, plano Free |
+| Banco remoto | Neon, plano Free, PostgreSQL 16 |
+| Conexão | PDO PostgreSQL com TLS |
 
 A atividade TRABALHO-FINAL II pede continuidade do projeto anterior, deploy, banco em nuvem, URL de acesso e documentação em PDF, com entrega em 03/12/2026.
+
+## Verificações em produção
+
+Em 28/11/2026, passaram **28 de 28 verificações HTTP** na URL pública, incluindo saúde com banco `pgsql`, cadastro e edição por POST, busca, validação dos campos, recusa de e-mail duplicado, tratamento de rotas e consulta real ao ViaCEP. Também foi conferido no navegador o preenchimento de Praça da Sé, bairro Sé, São Paulo/SP, usando o CEP `01001000`.
+
+A persistência foi confirmada em uma verificação adicional: após reiniciar o serviço no Render, a rota de saúde voltou a informar `status: ok` e banco `pgsql`; a busca encontrou o mesmo registro fictício, com o mesmo identificador, e-mail e dados salvos antes do reinício. Os registros permanecem no PostgreSQL do Neon, independentemente do processo da aplicação.
 
 ## Executar com PostgreSQL local
 
@@ -87,7 +104,7 @@ Esta é uma demonstração acadêmica **sem controle de acesso**. Qualquer visit
 
 ## Referências
 
-- [Código do projeto](https://github.com/VitorHugo7/cadastro-clientes)
+- [Código da entrega: branch trabalho-final-ii](https://github.com/VitorHugo7/cadastro-clientes/tree/trabalho-final-ii)
 - [Docker no Render](https://render.com/docs/docker)
 - [Planos gratuitos do Render](https://render.com/docs/free)
 - [Conexão com o Neon](https://neon.com/docs/connect/connect-from-any-app)
