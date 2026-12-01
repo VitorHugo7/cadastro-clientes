@@ -30,7 +30,6 @@ function escapar($valor)
     </header>
 
     <main id="conteudo" class="page-shell">
-        <p class="page-description">Demonstração acadêmica. Utilize apenas dados fictícios.</p>
         <?php if ($mensagem !== ''): ?>
             <div class="notice" role="status"><?= escapar($mensagem) ?></div>
         <?php endif; ?>
