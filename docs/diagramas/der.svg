@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="540" height="340" preserveAspectRatio="xMinYMin meet" viewBox="0 0 540 340" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="540" height="340"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-340)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="140" width="152" height="200" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="0" y="308" width="152" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="10" y="319" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,638) scale(1,-1)">usuarios</text>
+			<text x="10" y="288" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,576) scale(1,-1)">PK id</text>
+			<text x="10" y="271" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,542) scale(1,-1)">nome</text>
+			<text x="10" y="254" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,508) scale(1,-1)">email (UNIQUE)</text>
+			<text x="10" y="237" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,474) scale(1,-1)">senha_hash</text>
+			<text x="10" y="220" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,440) scale(1,-1)">criado_em</text>
+			<rect x="194" y="0" width="152" height="340" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="194" y="308" width="152" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="204" y="319" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,638) scale(1,-1)">clientes</text>
+			<text x="204" y="288" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,576) scale(1,-1)">PK id</text>
+			<text x="204" y="271" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,542) scale(1,-1)">FK usuario_id</text>
+			<text x="204" y="254" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,508) scale(1,-1)">nome</text>
+			<text x="204" y="237" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,474) scale(1,-1)">email</text>
+			<text x="204" y="220" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,440) scale(1,-1)">cep</text>
+			<text x="204" y="203" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,406) scale(1,-1)">logradouro</text>
+			<text x="204" y="186" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,372) scale(1,-1)">numero</text>
+			<text x="204" y="169" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,338) scale(1,-1)">complemento</text>
+			<text x="204" y="152" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,304) scale(1,-1)">bairro</text>
+			<text x="204" y="135" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,270) scale(1,-1)">cidade</text>
+			<text x="204" y="118" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,236) scale(1,-1)">uf</text>
+			<text x="204" y="101" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,202) scale(1,-1)">criado_em</text>
+			<text x="204" y="84" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,168) scale(1,-1)">atualizado_em</text>
+			<rect x="388" y="105" width="152" height="235" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="388" y="308" width="152" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="398" y="319" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,638) scale(1,-1)">pedidos</text>
+			<text x="398" y="288" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,576) scale(1,-1)">PK id</text>
+			<text x="398" y="271" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,542) scale(1,-1)">FK cliente_id</text>
+			<text x="398" y="254" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,508) scale(1,-1)">descricao</text>
+			<text x="398" y="237" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,474) scale(1,-1)">valor</text>
+			<text x="398" y="220" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,440) scale(1,-1)">situacao</text>
+			<text x="398" y="203" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,406) scale(1,-1)">criado_em</text>
+			<text x="398" y="186" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,372) scale(1,-1)">atualizado_em</text>
+			<path d="M 152,225 L 194,225 Z" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<polygon points="194 225, 188 228, 188 222" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1; fill: rgb(8%,45%,51%); fill-rule: evenodd;"/>
+			<text x="149.0" y="235.0" style="font-family: Helvetica; font-size: 8.5px;fill: rgb(32%,40%,42%); stroke:none;" transform="translate(0,470) scale(1,-1)">0..1 : N</text>
+			<path d="M 346,225 L 388,225 Z" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<polygon points="388 225, 382 228, 382 222" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1; fill: rgb(8%,45%,51%); fill-rule: evenodd;"/>
+			<text x="343.0" y="235.0" style="font-family: Helvetica; font-size: 8.5px;fill: rgb(32%,40%,42%); stroke:none;" transform="translate(0,470) scale(1,-1)">1 : N</text>
+		</g>
+	</g>
+</svg>

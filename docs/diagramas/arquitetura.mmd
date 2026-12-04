@@ -1,0 +1,4 @@
+flowchart LR
+  navegador["Navegador: HTML, CSS e formulários"] -->|HTTPS| app["Render: PHP / Apache / MVC"]
+  app -->|"PDO + TLS"| banco[("Neon: PostgreSQL")]
+  app -->|"HTTPS / JSON"| cep["ViaCEP"]

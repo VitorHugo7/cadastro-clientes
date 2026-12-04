@@ -1,0 +1,34 @@
+erDiagram
+  usuarios o|--o{ clientes : possui
+  clientes ||--o{ pedidos : recebe
+  usuarios {
+    integer id PK
+    text nome
+    text email UK
+    text senha_hash
+    timestamptz criado_em
+  }
+  clientes {
+    integer id PK
+    integer usuario_id FK
+    text nome
+    text email
+    text cep
+    text logradouro
+    text numero
+    text complemento
+    text bairro
+    text cidade
+    text uf
+    timestamptz criado_em
+    timestamptz atualizado_em
+  }
+  pedidos {
+    integer id PK
+    integer cliente_id FK
+    text descricao
+    numeric valor
+    text situacao
+    timestamptz criado_em
+    timestamptz atualizado_em
+  }

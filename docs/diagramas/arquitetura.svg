@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="540" height="264" preserveAspectRatio="xMinYMin meet" viewBox="0 0 540 264" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="540" height="264"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-264)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="130" width="142" height="116" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="0" y="214" width="142" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="10" y="225" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,450) scale(1,-1)">Navegador</text>
+			<text x="10" y="194" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,388) scale(1,-1)">HTML, CSS e formulários</text>
+			<text x="10" y="177" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,354) scale(1,-1)">JavaScript para o CEP</text>
+			<text x="10" y="160" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,320) scale(1,-1)">Cookie de sessão</text>
+			<rect x="193" y="130" width="154" height="116" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="193" y="214" width="154" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="203" y="225" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,450) scale(1,-1)">Render | PHP + Apache</text>
+			<text x="203" y="194" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,388) scale(1,-1)">index → Controller</text>
+			<text x="203" y="177" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,354) scale(1,-1)">Model / View / Service</text>
+			<text x="203" y="160" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,320) scale(1,-1)">Aplicação MVC</text>
+			<rect x="398" y="130" width="142" height="116" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="398" y="214" width="142" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="408" y="225" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,450) scale(1,-1)">Neon | PostgreSQL</text>
+			<text x="408" y="194" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,388) scale(1,-1)">usuarios</text>
+			<text x="408" y="177" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,354) scale(1,-1)">clientes</text>
+			<text x="408" y="160" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,320) scale(1,-1)">pedidos</text>
+			<path d="M 142,187 L 193,187 Z" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<polygon points="193 187, 187 190, 187 184" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1; fill: rgb(8%,45%,51%); fill-rule: evenodd;"/>
+			<text x="143.5" y="199.0" style="font-family: Helvetica; font-size: 8.5px;fill: rgb(32%,40%,42%); stroke:none;" transform="translate(0,398) scale(1,-1)">HTTPS</text>
+			<path d="M 347,187 L 398,187 Z" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<polygon points="398 187, 392 190, 392 184" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1; fill: rgb(8%,45%,51%); fill-rule: evenodd;"/>
+			<text x="348.5" y="199.0" style="font-family: Helvetica; font-size: 8.5px;fill: rgb(32%,40%,42%); stroke:none;" transform="translate(0,398) scale(1,-1)">PDO/TLS</text>
+			<rect x="203" y="0" width="134" height="78" rx="5" ry="5" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="203" y="46" width="134" height="32" style="stroke: rgb(84%,89%,90%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(94%,96%,96%); fill-rule: evenodd;"/>
+			<text x="213" y="57" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(8%,23%,28%); stroke:none;" transform="translate(0,114) scale(1,-1)">ViaCEP</text>
+			<text x="213" y="26" style="font-family: Helvetica; font-size: 9px;fill: rgb(14%,21%,24%); stroke:none;" transform="translate(0,52) scale(1,-1)">Consulta de endereço</text>
+			<path d="M 270,130 L 270,78 Z" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1.4;"/>
+			<polygon points="270 78, 267 84, 273 84" style="stroke: rgb(8%,45%,51%); stroke-linecap: butt; stroke-width: 1; fill: rgb(8%,45%,51%); fill-rule: evenodd;"/>
+			<text x="246.0" y="104.0" style="font-family: Helvetica; font-size: 8.5px;fill: rgb(32%,40%,42%); stroke:none;" transform="translate(0,208) scale(1,-1)">HTTPS/JSON</text>
+		</g>
+	</g>
+</svg>
