@@ -41,11 +41,21 @@ if ($url !== '') {
         // Não repassa detalhes da conexão, usuário ou senha para os logs públicos.
         throw new RuntimeException('Não foi possível conectar ao PostgreSQL. Confira a configuração da hospedagem.');
     }
-    $schema = file_get_contents(__DIR__ . '/../database/postgres.sql');
-    if ($schema === false) {
-        throw new RuntimeException('Arquivo de criação do banco PostgreSQL não encontrado.');
+    if (!$pdo->query("SELECT to_regclass('public.pedidos_cliente_id_idx')")->fetchColumn()) {
+        $pdo->beginTransaction();
+        try {
+            $pdo->query('SELECT pg_advisory_xact_lock(849273126)');
+            if (!$pdo->query("SELECT to_regclass('public.pedidos_cliente_id_idx')")->fetchColumn()) {
+                $schema = file_get_contents(__DIR__ . '/../database/postgres.sql');
+                if ($schema === false) throw new RuntimeException('Schema PostgreSQL não encontrado.');
+                $pdo->exec($schema);
+            }
+            $pdo->commit();
+        } catch (Throwable $erro) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $erro;
+        }
     }
-    $pdo->exec($schema);
     return $pdo;
 }
 
@@ -61,20 +71,43 @@ if (!is_dir($diretorio) && !mkdir($diretorio, 0750, true) && !is_dir($diretorio)
 }
 
 $pdo = new PDO('sqlite:' . $arquivo, null, null, $opcoes);
+// O LOWER nativo do SQLite não converte letras acentuadas.
+$pdo->sqliteCreateFunction('LOWER', static function (?string $texto): ?string {
+    if ($texto === null) return null;
+    if (function_exists('mb_strtolower')) return mb_strtolower($texto, 'UTF-8');
+    return strtr(strtolower($texto), [
+        'Á' => 'á', 'À' => 'à', 'Â' => 'â', 'Ã' => 'ã', 'Ä' => 'ä',
+        'É' => 'é', 'È' => 'è', 'Ê' => 'ê', 'Ë' => 'ë',
+        'Í' => 'í', 'Ì' => 'ì', 'Î' => 'î', 'Ï' => 'ï',
+        'Ó' => 'ó', 'Ò' => 'ò', 'Ô' => 'ô', 'Õ' => 'õ', 'Ö' => 'ö',
+        'Ú' => 'ú', 'Ù' => 'ù', 'Û' => 'û', 'Ü' => 'ü', 'Ç' => 'ç', 'Ñ' => 'ñ',
+    ]);
+}, 1, PDO::SQLITE_DETERMINISTIC);
 $pdo->exec('PRAGMA busy_timeout = 5000');
-// O banco e a tabela são criados na primeira utilização.
-$pdo->exec('CREATE TABLE IF NOT EXISTS clientes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT NOT NULL,
-    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    cep TEXT NOT NULL,
-    logradouro TEXT NOT NULL,
-    numero TEXT NOT NULL,
-    complemento TEXT NOT NULL DEFAULT \'\',
-    bairro TEXT NOT NULL DEFAULT \'\',
-    cidade TEXT NOT NULL,
-    uf TEXT NOT NULL,
-    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-)');
+$pdo->exec('PRAGMA foreign_keys = ON');
+if (!$pdo->query("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'pedidos_cliente_id_idx'")->fetchColumn()) {
+    $pdo->beginTransaction();
+    try {
+        $colunas = $pdo->query('PRAGMA table_info(clientes)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        $legado = $colunas && !in_array('usuario_id', $colunas, true);
+        if ($legado) {
+            $pdo->exec('ALTER TABLE clientes RENAME TO clientes_legado');
+        }
+        $schema = file_get_contents(__DIR__ . '/../database/sqlite.sql');
+        if ($schema === false) throw new RuntimeException('Schema SQLite não encontrado.');
+        $pdo->exec($schema);
+        if ($legado) {
+            $campos = 'id, nome, email, cep, logradouro, numero, complemento, bairro, cidade, uf, criado_em, atualizado_em';
+            $pdo->exec("INSERT INTO clientes ({$campos}) SELECT {$campos} FROM clientes_legado");
+            $antes = (int) $pdo->query('SELECT COUNT(*) FROM clientes_legado')->fetchColumn();
+            $depois = (int) $pdo->query('SELECT COUNT(*) FROM clientes')->fetchColumn();
+            if ($antes !== $depois) throw new RuntimeException('A migração não preservou todos os clientes.');
+            $pdo->exec('DROP TABLE clientes_legado');
+        }
+        $pdo->commit();
+    } catch (Throwable $erro) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $erro;
+    }
+}
 return $pdo;

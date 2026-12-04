@@ -23,7 +23,7 @@ class ClienteController
 
     public function editar(): void
     {
-        $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $id = idPositivo($_GET['id'] ?? null);
         $dados = $id ? $this->clientes->buscar($id) : null;
         if ($dados === null) {
             http_response_code(404);
@@ -37,7 +37,7 @@ class ClienteController
     {
         $id = null;
         if (($_POST['id'] ?? '') !== '') {
-            $id = filter_var($_POST['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $id = idPositivo($_POST['id']);
             if (!$id || $this->clientes->buscar($id) === null) {
                 http_response_code(404);
                 echo 'Cliente não encontrado.';
@@ -53,11 +53,7 @@ class ClienteController
             try {
                 $this->clientes->salvar($dados, $id);
             } catch (PDOException $erro) {
-                $duplicadoSQLite = ($erro->errorInfo[1] ?? null) === 19
-                    && str_contains($erro->getMessage(), 'clientes.email');
-                $duplicadoPostgres = ($erro->errorInfo[0] ?? null) === '23505'
-                    && str_contains($erro->getMessage(), 'clientes_email_unique');
-                if (!$duplicadoSQLite && !$duplicadoPostgres) {
+                if (!emailDuplicado($erro)) {
                     throw $erro;
                 }
                 $erros['email'] = 'Este e-mail já está cadastrado.';
@@ -72,6 +68,36 @@ class ClienteController
 
         $_SESSION['mensagem'] = $id === null ? 'Cliente cadastrado com sucesso.' : 'Cliente atualizado com sucesso.';
         // Redirecionar evita repetir o cadastro ao atualizar a página.
+        header('Location: ?acao=listar', true, 303);
+    }
+
+    public function excluir(bool $confirmado = false): void
+    {
+        $id = idPositivo(($confirmado ? $_POST : $_GET)['id'] ?? null);
+        $dados = $id ? $this->clientes->buscar($id) : null;
+        if ($dados === null) {
+            http_response_code(404);
+            echo 'Cliente não encontrado.';
+            return;
+        }
+        if (!$confirmado) {
+            $this->exibir('excluir', $dados, [], $id);
+            return;
+        }
+        try {
+            if ($this->clientes->temPedidos($id)) {
+                http_response_code(409);
+                $this->exibir('excluir', $dados, ['geral' => 'Exclua os pedidos deste cliente antes de excluir o cadastro.'], $id);
+                return;
+            }
+            $this->clientes->excluir($id);
+        } catch (PDOException $erro) {
+            if (($erro->errorInfo[0] ?? '') !== '23503' && !str_contains($erro->getMessage(), 'FOREIGN KEY constraint failed')) throw $erro;
+            http_response_code(409);
+            $this->exibir('excluir', $dados, ['geral' => 'Exclua os pedidos deste cliente antes de excluir o cadastro.'], $id);
+            return;
+        }
+        $_SESSION['mensagem'] = 'Cliente excluído com sucesso.';
         header('Location: ?acao=listar', true, 303);
     }
 

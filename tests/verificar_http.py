@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Verifica a aplicação por HTTP, criando um único cliente fictício por execução.
-
-Exemplo: python3 tests/verificar_http.py --base-url http://127.0.0.1:8097/ \
-    --banco pgsql --relatorio resultado-http.json
-
-Não inicia servidores, não abre o banco diretamente e não exclui registros.
+"""Testa cadastro/login, isolamento entre contas e CRUDs via HTTP.
+Cria duas contas e remove apenas clientes/pedidos criados nesta execução.
+As contas permanecem vazias. Senhas e cookies não são registrados.
 """
-
 import argparse
 from datetime import datetime, timezone
 from html import escape
@@ -14,207 +10,164 @@ from html.parser import HTMLParser
 import http.cookiejar
 import json
 from pathlib import Path
-import sys
+import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
-
 class SemRedirecionamento(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
 
-
-class Campos(HTMLParser):
+class Pagina(HTMLParser):
     def __init__(self, html):
         super().__init__()
-        self.valores = {}
+        self.campos, self.links = {}, []
         self.feed(html)
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'input' and 'name' in a:
+            self.campos[a['name']] = a.get('value', '')
+        if tag == 'a' and 'href' in a:
+            self.links.append(urllib.parse.parse_qs(urllib.parse.urlsplit(a['href']).query))
 
-    def handle_starttag(self, tag, atributos):
-        atributos = dict(atributos)
-        if tag == 'input' and 'name' in atributos:
-            self.valores[atributos['name']] = atributos.get('value', '')
-
-
-class LinhasClientes(HTMLParser):
-    def __init__(self, html):
-        super().__init__()
-        self.linhas = []
-        self.linha = None
-        self.feed(html)
-
-    def handle_starttag(self, tag, atributos):
-        if tag == 'tr':
-            self.linha = {'textos': [], 'ids': []}
-        if tag == 'a' and self.linha is not None:
-            parametros = urllib.parse.parse_qs(urllib.parse.urlsplit(dict(atributos).get('href', '')).query)
-            if parametros.get('acao') == ['editar']:
-                self.linha['ids'].extend(parametros.get('id', []))
-
-    def handle_data(self, texto):
-        if self.linha is not None:
-            self.linha['textos'].append(texto.strip())
-
-    def handle_endtag(self, tag):
-        if tag == 'tr' and self.linha is not None:
-            self.linhas.append(self.linha)
-            self.linha = None
-
+class Navegador:
+    def __init__(self, base):
+        self.base = base.rstrip('/') + '/'
+        self.cookies = http.cookiejar.CookieJar()
+        self.http = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies), SemRedirecionamento())
+    def request(self, rota='', dados=None, metodo=None):
+        corpo = urllib.parse.urlencode(dados).encode() if dados is not None else None
+        req = urllib.request.Request(self.base + rota, data=corpo, method=metodo)
+        try:
+            res = self.http.open(req, timeout=60)
+        except urllib.error.HTTPError as exc:
+            res = exc
+        with res:
+            return res.status, res.read().decode('utf-8'), res.headers
+    def token(self, rota):
+        status, html, _ = self.request(rota)
+        assert status == 200, f'Formulário {rota}: HTTP {status}'
+        token = Pagina(html).campos.get('csrf')
+        assert token, f'Formulário {rota} sem CSRF'
+        return token
+    def post(self, rota, dados, formulario):
+        return self.request(rota, dict(dados, csrf=self.token(formulario)))
 
 class Verificador:
-    def __init__(self, base_url, banco):
-        self.base_url = base_url.rstrip('/') + '/'
-        self.banco = banco
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
-            SemRedirecionamento(),
-        )
-        self.resultados = []
-        self.email = 'teste-nuvem-' + uuid.uuid4().hex + '@example.com'
-        self.cliente_id = None
-
-    def requisitar(self, caminho='', dados=None, metodo=None):
-        corpo = urllib.parse.urlencode(dados).encode() if dados is not None else None
-        requisicao = urllib.request.Request(self.base_url + caminho, data=corpo, method=metodo)
-        try:
-            resposta = self.opener.open(requisicao, timeout=15)
-        except urllib.error.HTTPError as erro:
-            resposta = erro
-        with resposta:
-            # Headers são usados somente nas verificações; nunca são registrados.
-            return resposta.status, resposta.read().decode('utf-8'), resposta.headers
-
-    def conferir(self, nome, condicao, detalhe=''):
-        self.resultados.append({'verificacao': nome, 'aprovado': bool(condicao), 'detalhe': detalhe})
-        if not condicao:
-            raise AssertionError(nome + (': ' + detalhe if detalhe else ''))
-
+    def __init__(self, base, banco):
+        self.a, self.b = Navegador(base), Navegador(base)
+        self.banco, self.resultados = banco, []
+        self.tag = uuid.uuid4().hex[:12]
+        self.senha = secrets.token_urlsafe(20)
+    def check(self, nome, ok):
+        self.resultados.append({'verificacao': nome, 'aprovado': bool(ok)})
+        print(('OK: ' if ok else 'FALHOU: ') + nome, flush=True)
+        if not ok: raise AssertionError(nome)
+    def conta(self, nav, sufixo):
+        email = f'qa-{self.tag}-{sufixo}@example.com'
+        dados = dict(nome='Conta de verificação', email=email, senha=self.senha, confirmacao_senha=self.senha)
+        self.check(f'Cadastro da conta {sufixo}', nav.post('?acao=registrar', dados, '?acao=cadastro')[0] == 303)
+        self.check(f'Login da conta {sufixo}', nav.post('?acao=entrar', dict(email=email, senha=self.senha), '?acao=login')[0] == 303)
+        return email
+    def id_da_lista(self, nav, rota, acao):
+        status, html, _ = nav.request(rota)
+        ids = [p['id'][0] for p in Pagina(html).links if p.get('acao') == [acao] and 'id' in p]
+        self.check(f'Registro disponível em {rota}', status == 200 and len(ids) == 1)
+        return ids[0]
     def executar(self):
-        status, corpo, _ = self.requisitar('?acao=saude')
-        saude = json.loads(corpo) if status == 200 else {}
-        self.conferir('Servidor e banco esperados disponíveis',
-                      status == 200 and saude.get('status') == 'ok' and saude.get('banco') == self.banco,
-                      f'HTTP {status}; banco esperado: {self.banco}')
-
-        status, corpo, _ = self.requisitar('?acao=novo')
-        campos = Campos(corpo).valores
-        self.conferir('Formulário de novo cliente', status == 200 and 'nome' in campos and 'email' in campos)
-        dados = dict(id='', nome='Cliente fictício de teste', email=self.email, cep='01001-000',
-                     logradouro='Praça da Sé', numero='10', complemento='', bairro='Sé', cidade='São Paulo', uf='SP')
-        status, _, headers = self.requisitar('?acao=salvar', dados)
-        self.conferir('Cadastro por POST e redirecionamento',
-                      status == 303 and headers.get('Location') == '?acao=listar', f'HTTP {status}')
-
-        status, corpo, _ = self.requisitar('?acao=listar&' + urllib.parse.urlencode({'busca': self.email}))
-        linhas = [linha for linha in LinhasClientes(corpo).linhas if self.email in linha['textos']]
-        self.conferir('Cliente fictício persistido e encontrado na listagem',
-                      status == 200 and len(linhas) == 1 and len(linhas[0]['ids']) == 1)
-        identificador = linhas[0]['ids'][0]
-        self.conferir('Identificador de edição válido', identificador.isdigit() and int(identificador) > 0)
-        self.cliente_id = identificador
-
-        status, corpo, _ = self.requisitar('?acao=editar&id=' + identificador)
-        campos = Campos(corpo).valores
-        self.conferir('Formulário de edição contém somente o registro de teste esperado',
-                      status == 200 and campos.get('email') == self.email and campos.get('cep') == '01001000')
-        editado = dict(dados, id=identificador, nome='Cliente fictício atualizado', cidade='Ribeirão Preto')
-        self.conferir('Edição por POST', self.requisitar('?acao=salvar', editado)[0] == 303)
-        status, corpo, _ = self.requisitar('?acao=editar&id=' + identificador)
-        campos = Campos(corpo).valores
-        self.conferir('Alteração persistida', status == 200 and campos.get('nome') == editado['nome']
-                      and campos.get('cidade') == editado['cidade'])
-
-        for descricao, busca in [('Busca sem diferenciar maiúsculas', self.email.upper()),
-                                 ('Busca por cidade acentuada', 'ribeirão')]:
-            status, corpo, _ = self.requisitar('?acao=listar&' + urllib.parse.urlencode({'busca': busca}))
-            self.conferir(descricao, status == 200 and self.email in corpo)
-
-        status, corpo, _ = self.requisitar('?acao=salvar', dict(dados, email=self.email.upper()))
-        self.conferir('E-mail duplicado com caixa diferente é recusado',
-                      status == 422 and 'já está cadastrado' in corpo)
-        status, corpo, _ = self.requisitar('?acao=salvar', dict(editado, email='invalido'))
-        self.conferir('E-mail inválido preserva dados e mostra mensagem',
-                      status == 422 and Campos(corpo).valores.get('nome') == editado['nome'] and 'e-mail válido' in corpo)
-        for campo, valor in [('cep', '123'), ('uf', 'XX'), ('numero', '')]:
-            self.conferir('Validação de ' + campo,
-                          self.requisitar('?acao=salvar', dict(editado, **{campo: valor}))[0] == 422)
-
-        marcacao = '<b>Cliente fictício</b>'
-        self.conferir('Salvar texto contendo marcação',
-                      self.requisitar('?acao=salvar', dict(editado, nome=marcacao))[0] == 303)
-        status, corpo, _ = self.requisitar('?acao=listar&' + urllib.parse.urlencode({'busca': self.email}))
-        self.conferir('Marcação é escapada na listagem',
-                      status == 200 and marcacao not in corpo and escape(marcacao) in corpo)
-        status, corpo, _ = self.requisitar('?acao=editar&id=' + identificador)
-        self.conferir('Marcação é escapada no formulário',
-                      status == 200 and marcacao not in corpo and Campos(corpo).valores.get('nome') == marcacao)
-        self.conferir('Cliente de teste finalizado com nome legível',
-                      self.requisitar('?acao=salvar', editado)[0] == 303)
-
-        self.conferir('ID inválido retorna 404', self.requisitar('?acao=editar&id=0')[0] == 404)
-        self.conferir('Salvar por GET retorna 405', self.requisitar('?acao=salvar')[0] == 405)
-        self.conferir('Listar por POST retorna 405', self.requisitar('?acao=listar', {})[0] == 405)
-        for caminho in ['config/banco.php', 'storage/clientes.sqlite', '.env']:
-            status, _, _ = self.requisitar(caminho)
-            self.conferir('Arquivo privado inacessível: ' + caminho, status in (403, 404), f'HTTP {status}')
-        status, corpo, _ = self.requisitar('?acao=cep&cep=123')
-        self.conferir('Consulta com CEP inválido retorna 422', status == 422 and 'erro' in json.loads(corpo))
-
-        # Falhas do provedor são registradas como falha: não há sucesso simulado.
-        status, corpo, _ = self.requisitar('?acao=cep&cep=01001000')
-        endereco = json.loads(corpo).get('endereco', {})
-        self.conferir('Integração real com ViaCEP',
-                      status == 200 and endereco.get('cidade') == 'São Paulo' and endereco.get('uf') == 'SP',
-                      f'HTTP {status}; 502/504 podem indicar indisponibilidade do serviço externo')
-        status, corpo, _ = self.requisitar('?acao=cep&cep=00000000')
-        self.conferir('CEP inexistente retorna 404', status == 404 and 'erro' in json.loads(corpo), f'HTTP {status}')
-
+        a, b = self.a, self.b
+        status, body, _ = a.request('?acao=saude')
+        self.check('Saúde e banco esperados', status == 200 and json.loads(body) == {'status': 'ok', 'banco': self.banco})
+        status, _, headers = a.request()
+        self.check('Página inicial exige login', status == 303 and 'login' in headers.get('Location', ''))
+        self.check('CEP sem sessão é recusado', a.request('?acao=cep&cep=01001000')[0] == 401)
+        self.check('Cadastro sem token é recusado', a.request('?acao=registrar', {})[0] == 403)
+        self.check('Validação de cadastro no servidor', a.post('?acao=registrar', dict(nome='Teste', email='invalido', senha='123', confirmacao_senha='456'), '?acao=cadastro')[0] == 422)
+        email = self.conta(a, 'a')
+        self.conta(b, 'b')
+        cliente = dict(id='', nome='Cliente de verificação', email=f'cliente-{self.tag}@example.com', cep='01001-000', logradouro='Praça da Sé', numero='10', complemento='', bairro='Sé', cidade='São Paulo', uf='SP')
+        self.check('Criar cliente', a.post('?acao=salvar', cliente, '?acao=novo')[0] == 303)
+        cid = self.id_da_lista(a, '?acao=listar', 'editar')
+        self.check('Conta B não lista cliente da A', cliente['email'] not in b.request('?acao=listar')[1])
+        self.check('Conta B não abre cliente da A', b.request('?acao=editar&id=' + cid)[0] == 404)
+        editado = dict(cliente, id=cid, nome='Cliente atualizado', cidade='Ribeirão Preto')
+        self.check('Conta B não altera cliente da A', b.post('?acao=salvar', editado, '?acao=novo')[0] == 404)
+        self.check('Conta B não exclui cliente da A', b.post('?acao=excluir_confirmado', {'id': cid}, '?acao=novo')[0] == 404)
+        self.check('Duplicidade de e-mail na mesma conta', a.post('?acao=salvar', dict(cliente, email=cliente['email'].upper()), '?acao=novo')[0] == 422)
+        self.check('Mesmo e-mail em conta diferente permitido', b.post('?acao=salvar', cliente, '?acao=novo')[0] == 303)
+        bid = self.id_da_lista(b, '?acao=listar', 'editar')
+        self.check('Editar cliente', a.post('?acao=salvar', editado, '?acao=editar&id=' + cid)[0] == 303)
+        campos = Pagina(a.request('?acao=editar&id=' + cid)[1]).campos
+        self.check('Edição de cliente persistida', campos.get('nome') == editado['nome'] and campos.get('cidade') == editado['cidade'])
+        self.check('Buscar cliente', cliente['email'] in a.request('?acao=listar&busca=' + urllib.parse.quote('RIBEIRÃO'))[1])
+        for campo, valor in [('email', 'invalido'), ('cep', '123'), ('uf', 'XX'), ('numero', '')]:
+            self.check('Validação de cliente: ' + campo, a.post('?acao=salvar', dict(editado, **{campo: valor}), '?acao=editar&id=' + cid)[0] == 422)
+        marcacao = '<script>alert(1)</script>'
+        self.check('Gravar texto com marcação', a.post('?acao=salvar', dict(editado, nome=marcacao), '?acao=editar&id=' + cid)[0] == 303)
+        html = a.request('?acao=listar')[1]
+        self.check('Saída protege contra XSS', marcacao not in html and escape(marcacao) in html)
+        self.check('Restaurar nome legível', a.post('?acao=salvar', editado, '?acao=editar&id=' + cid)[0] == 303)
+        pedido = dict(id='', cliente_id=cid, descricao='Serviço de integração', valor='125.50', situacao='pendente')
+        self.check('Criar pedido relacionado ao cliente', a.post('?acao=pedido_salvar', pedido, '?acao=pedido_novo')[0] == 303)
+        pid = self.id_da_lista(a, '?acao=pedidos', 'pedido_editar')
+        self.check('Conta B não lista pedido da A', 'Serviço de integração' not in b.request('?acao=pedidos')[1])
+        self.check('Conta B não abre pedido da A', b.request('?acao=pedido_editar&id=' + pid)[0] == 404)
+        self.check('Conta B não cria pedido para cliente da A', b.post('?acao=pedido_salvar', pedido, '?acao=pedido_novo')[0] in (404, 422))
+        self.check('Conta B não altera pedido da A', b.post('?acao=pedido_salvar', dict(pedido, id=pid), '?acao=pedido_novo')[0] == 404)
+        self.check('Conta B não exclui pedido da A', b.post('?acao=pedido_excluir_confirmado', {'id': pid}, '?acao=pedido_novo')[0] == 404)
+        for campo, valor in [('valor', '-1'), ('valor', '10.123'), ('valor', '100000000'), ('descricao', ''), ('situacao', 'desconhecida')]:
+            self.check('Validação de pedido: ' + campo + '=' + valor, a.post('?acao=pedido_salvar', dict(pedido, id=pid, **{campo: valor}), '?acao=pedido_editar&id=' + pid)[0] == 422)
+        alterado = dict(pedido, id=pid, descricao='Serviço concluído', valor='180.00', situacao='concluido')
+        self.check('Editar pedido', a.post('?acao=pedido_salvar', alterado, '?acao=pedido_editar&id=' + pid)[0] == 303)
+        html = a.request('?acao=pedidos')[1]
+        self.check('Edição de pedido persistida', 'Serviço concluído' in html and '180' in html)
+        self.check('GET excluir cliente apenas confirma', a.request('?acao=excluir&id=' + cid)[0] == 200 and a.request('?acao=editar&id=' + cid)[0] == 200)
+        self.check('Cliente com pedido não pode ser excluído', a.post('?acao=excluir_confirmado', {'id': cid}, '?acao=excluir&id=' + cid)[0] == 409)
+        self.check('Exclusão via GET é recusada', a.request('?acao=excluir_confirmado&id=' + cid)[0] == 405)
+        self.check('POST com CSRF inválido é recusado', a.request('?acao=pedido_excluir_confirmado', {'id': pid, 'csrf': 'invalido'})[0] == 403)
+        self.check('Excluir pedido', a.post('?acao=pedido_excluir_confirmado', {'id': pid}, '?acao=pedido_excluir&id=' + pid)[0] == 303)
+        self.check('Pedido excluído deixa de existir', a.request('?acao=pedido_editar&id=' + pid)[0] == 404)
+        self.check('Excluir cliente sem pedidos', a.post('?acao=excluir_confirmado', {'id': cid}, '?acao=excluir&id=' + cid)[0] == 303)
+        self.check('Cliente excluído deixa de existir', a.request('?acao=editar&id=' + cid)[0] == 404)
+        self.check('Remover cliente criado pela conta B', b.post('?acao=excluir_confirmado', {'id': bid}, '?acao=excluir&id=' + bid)[0] == 303)
+        self.check('ID malformado é recusado', a.request('?acao=editar&id[]=1')[0] == 404)
+        self.check('Ação desconhecida retorna 404', a.request('?acao=nao_existe')[0] == 404)
+        self.check('Salvar via GET retorna 405', a.request('?acao=salvar')[0] == 405)
+        self.check('POST na listagem retorna 405', a.request('?acao=listar', {})[0] == 405)
+        for caminho in ['config/banco.php', 'storage/clientes.sqlite', '.env', 'docs/schema.sql']:
+            self.check('Arquivo privado não é servido: ' + caminho, a.request(caminho)[0] in (403, 404))
+        self.check('CEP inválido retorna 422', a.request('?acao=cep&cep=123')[0] == 422)
+        status, body, _ = a.request('?acao=cep&cep=01001000')
+        endereco = json.loads(body).get('endereco', {})
+        self.check('Consulta real ao ViaCEP', status == 200 and endereco.get('cidade') == 'São Paulo' and endereco.get('uf') == 'SP')
+        self.check('CEP inexistente retorna 404', a.request('?acao=cep&cep=00000000')[0] == 404)
+        self.check('Logout', a.post('?acao=sair', {}, '?acao=listar')[0] == 303)
+        self.check('Sessão encerrada perde acesso', a.request('?acao=pedidos')[0] == 303)
+        self.check('Senha incorreta não autentica', a.post('?acao=entrar', {'email': email, 'senha': 'senha-incorreta'}, '?acao=login')[0] == 401)
+        self.check('Login após encerrar sessão', a.post('?acao=entrar', {'email': email, 'senha': self.senha}, '?acao=login')[0] == 303)
+        self.check('Conta continua acessível após login', a.request('?acao=listar')[0] == 200)
+        self.check('Logout final', a.post('?acao=sair', {}, '?acao=listar')[0] == 303)
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--base-url', default='http://127.0.0.1:8097/')
-    parser.add_argument('--banco', choices=['pgsql', 'sqlite'], default='pgsql')
-    parser.add_argument('--relatorio', type=Path, help='Salvar evidência JSON, sem cookies ou credenciais.')
-    argumentos = parser.parse_args()
-    url = urllib.parse.urlsplit(argumentos.base_url)
-    if url.scheme not in ('http', 'https') or not url.hostname or url.username or url.password or url.query or url.fragment:
-        parser.error('--base-url deve ser uma URL HTTP/HTTPS sem credenciais, parâmetros ou fragmento.')
-    teste = Verificador(argumentos.base_url, argumentos.banco)
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--base-url', default='http://127.0.0.1:8097/')
+    p.add_argument('--banco', choices=['pgsql', 'sqlite'], default='pgsql')
+    p.add_argument('--relatorio', type=Path)
+    args = p.parse_args()
+    teste = Verificador(args.base_url, args.banco)
     erro = None
-    try:
-        teste.executar()
-    except AssertionError as falha:
-        erro = str(falha)
-    except (urllib.error.URLError, TimeoutError, OSError):
-        erro = 'Não foi possível concluir a conexão HTTP dentro do limite de 15 segundos.'
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        erro = 'A aplicação retornou conteúdo inválido para a resposta esperada.'
-
-    relatorio = {
-        'executado_em_utc': datetime.now(timezone.utc).isoformat(),
-        'base_url': teste.base_url,
-        'banco_esperado': argumentos.banco,
-        'resultado': 'aprovado' if erro is None else 'reprovado',
-        'verificacoes_executadas': len(teste.resultados),
-        'verificacoes_aprovadas': sum(item['aprovado'] for item in teste.resultados),
-        'cliente_ficticio': {'id': teste.cliente_id, 'email': teste.email},
-        'erro': erro,
-        'verificacoes': teste.resultados,
-    }
-    if argumentos.relatorio:
-        argumentos.relatorio.parent.mkdir(parents=True, exist_ok=True)
-        argumentos.relatorio.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    for item in teste.resultados:
-        print(('OK' if item['aprovado'] else 'FALHOU') + ': ' + item['verificacao'])
-    print(f"{relatorio['verificacoes_aprovadas']}/{len(teste.resultados)} verificações aprovadas.")
-    print('Registro fictício mantido para conferência: ' + teste.email)
-    if erro:
-        print('Falha: ' + erro, file=sys.stderr)
-        return 1
-    return 0
-
+    try: teste.executar()
+    except Exception as exc:
+        erro = str(exc) if isinstance(exc, AssertionError) else type(exc).__name__
+        print('Falha: ' + erro)
+    relatorio = dict(executado_em_utc=datetime.now(timezone.utc).isoformat(), base_url=args.base_url, banco=args.banco, aprovado=erro is None, verificacoes=teste.resultados, erro=erro)
+    if args.relatorio:
+        args.relatorio.parent.mkdir(parents=True, exist_ok=True)
+        args.relatorio.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + '\n')
+    print(f"{sum(x['aprovado'] for x in teste.resultados)}/{len(teste.resultados)} verificações aprovadas.")
+    return 0 if erro is None else 1
 
 if __name__ == '__main__':
-    sys.exit(main())
+    raise SystemExit(main())

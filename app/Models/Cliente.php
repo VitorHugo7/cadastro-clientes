@@ -4,20 +4,23 @@ declare(strict_types=1);
 final class Cliente
 {
     private PDO $banco;
+    private int $usuarioId;
 
-    public function __construct(PDO $banco)
+    public function __construct(PDO $banco, int $usuarioId)
     {
         $this->banco = $banco;
+        $this->usuarioId = $usuarioId;
     }
 
     public function listar(string $busca = ''): array
     {
         $consulta = $this->banco->prepare('SELECT * FROM clientes
-            WHERE LOWER(nome) LIKE LOWER(:nome)
+            WHERE usuario_id = :usuario_id AND (LOWER(nome) LIKE LOWER(:nome)
                 OR LOWER(email) LIKE LOWER(:email)
-                OR LOWER(cidade) LIKE LOWER(:cidade)
+                OR LOWER(cidade) LIKE LOWER(:cidade))
             ORDER BY id DESC');
         $consulta->execute([
+            'usuario_id' => $this->usuarioId,
             'nome' => '%' . $busca . '%',
             'email' => '%' . $busca . '%',
             'cidade' => '%' . $busca . '%',
@@ -27,8 +30,8 @@ final class Cliente
 
     public function buscar(int $id): ?array
     {
-        $consulta = $this->banco->prepare('SELECT * FROM clientes WHERE id = :id');
-        $consulta->execute(['id' => $id]);
+        $consulta = $this->banco->prepare('SELECT * FROM clientes WHERE id = :id AND usuario_id = :usuario_id');
+        $consulta->execute(['id' => $id, 'usuario_id' => $this->usuarioId]);
         return $consulta->fetch() ?: null;
     }
 
@@ -81,15 +84,29 @@ final class Cliente
         // Placeholders mantêm os valores separados do comando SQL.
         if ($id === null) {
             $sql = 'INSERT INTO clientes
-                (nome, email, cep, logradouro, numero, complemento, bairro, cidade, uf)
-                VALUES (:nome, :email, :cep, :logradouro, :numero, :complemento, :bairro, :cidade, :uf)';
+                (nome, email, cep, logradouro, numero, complemento, bairro, cidade, uf, usuario_id)
+                VALUES (:nome, :email, :cep, :logradouro, :numero, :complemento, :bairro, :cidade, :uf, :usuario_id)';
         } else {
             $sql = 'UPDATE clientes SET nome = :nome, email = :email, cep = :cep,
                 logradouro = :logradouro, numero = :numero, complemento = :complemento,
                 bairro = :bairro, cidade = :cidade, uf = :uf,
-                atualizado_em = CURRENT_TIMESTAMP WHERE id = :id';
+                atualizado_em = CURRENT_TIMESTAMP WHERE id = :id AND usuario_id = :usuario_id';
             $dados['id'] = $id;
         }
+        $dados['usuario_id'] = $this->usuarioId;
         $this->banco->prepare($sql)->execute($dados);
+    }
+
+    public function excluir(int $id): void
+    {
+        $consulta = $this->banco->prepare('DELETE FROM clientes WHERE id = :id AND usuario_id = :usuario_id');
+        $consulta->execute(['id' => $id, 'usuario_id' => $this->usuarioId]);
+    }
+
+    public function temPedidos(int $id): bool
+    {
+        $consulta = $this->banco->prepare('SELECT 1 FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = :id AND c.usuario_id = :usuario_id LIMIT 1');
+        $consulta->execute(['id' => $id, 'usuario_id' => $this->usuarioId]);
+        return (bool) $consulta->fetchColumn();
     }
 }

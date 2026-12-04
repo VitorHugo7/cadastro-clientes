@@ -1,34 +1,8 @@
 <?php
-// Variáveis fornecidas pelo Controller ao carregar esta View.
-/** @var string $tela */
-/** @var string $mensagem */
-/** @var string $busca */
-/** @var array $clientes */
-/** @var array $dados */
-/** @var array $erros */
-/** @var int|null $id */
-
-/** @param mixed $valor */
-function escapar($valor)
-{
-    return htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
+$tituloPagina = 'Clientes';
+$paginaAtiva = 'clientes';
+require __DIR__ . '/cabecalho.php';
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro de clientes</title>
-    <link rel="stylesheet" href="assets/style.css">
-    <script src="assets/cep.js" defer></script>
-</head>
-<body>
-    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <header class="site-header">
-        <div class="header-inner"><a class="brand" href="?acao=listar">Cadastro de clientes</a></div>
-    </header>
-
     <main id="conteudo" class="page-shell">
         <?php if ($mensagem !== ''): ?>
             <div class="notice" role="status"><?= escapar($mensagem) ?></div>
@@ -66,7 +40,10 @@ function escapar($valor)
                                         <td class="client-name"><?= escapar($cliente['nome']) ?></td>
                                         <td><?= escapar($cliente['email']) ?></td>
                                         <td><?= escapar($cliente['cidade']) ?> / <?= escapar($cliente['uf']) ?></td>
-                                        <td><a class="edit-button" href="?acao=editar&amp;id=<?= (int) $cliente['id'] ?>" aria-label="Editar <?= escapar($cliente['nome']) ?>">Editar</a></td>
+                                        <td><div class="row-actions">
+                                            <a class="edit-button" href="?acao=editar&amp;id=<?= (int) $cliente['id'] ?>" aria-label="Editar <?= escapar($cliente['nome']) ?>">Editar</a>
+                                            <a class="edit-button delete-link" href="?acao=excluir&amp;id=<?= (int) $cliente['id'] ?>" aria-label="Excluir <?= escapar($cliente['nome']) ?>">Excluir</a>
+                                        </div></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -74,6 +51,24 @@ function escapar($valor)
                     </div>
                 <?php endif; ?>
             </section>
+        <?php elseif ($tela === 'excluir'): ?>
+            <a class="back-link" href="?acao=listar">← Voltar para clientes</a>
+            <div class="page-heading"><h1>Excluir cliente</h1></div>
+            <form class="form-card confirmation-card" method="post" action="?acao=excluir_confirmado">
+                <input type="hidden" name="csrf" value="<?= escapar(csrf()) ?>">
+                <input type="hidden" name="id" value="<?= escapar($id) ?>">
+                <div class="confirmation-body">
+                    <?php if ($erros): ?>
+                        <div class="notice notice-error" role="alert"><?= escapar($erros['geral'] ?? 'Não foi possível excluir este cliente.') ?></div>
+                    <?php endif; ?>
+                    <p>Excluir o cliente <strong><?= escapar($dados['nome']) ?></strong>?</p>
+                    <p class="section-description">A exclusão é definitiva. Clientes com pedidos só podem ser excluídos após a exclusão dos pedidos.</p>
+                </div>
+                <div class="form-actions">
+                    <a class="button button-secondary" href="?acao=listar">Cancelar</a>
+                    <button class="button button-danger" type="submit">Excluir cliente</button>
+                </div>
+            </form>
         <?php else: ?>
             <a class="back-link" href="?acao=listar">← Voltar para clientes</a>
             <div class="page-heading">
@@ -81,6 +76,7 @@ function escapar($valor)
                 <span class="required-note">* Campos obrigatórios</span>
             </div>
             <form class="form-card" method="post" action="?acao=salvar">
+                <input type="hidden" name="csrf" value="<?= escapar(csrf()) ?>">
                 <input type="hidden" name="id" value="<?= escapar($id) ?>">
                 <?php if ($erros): ?>
                     <div class="notice notice-error form-notice" role="alert"><?= escapar($erros['geral'] ?? 'Confira os campos indicados antes de salvar.') ?></div>
@@ -162,6 +158,4 @@ function escapar($valor)
             </form>
         <?php endif; ?>
     </main>
-    <footer class="site-footer">Cadastro de clientes</footer>
-</body>
-</html>
+<?php require __DIR__ . '/rodape.php'; ?>
