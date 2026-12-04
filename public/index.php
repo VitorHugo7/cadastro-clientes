@@ -103,7 +103,10 @@ try {
         case 'cep': $controller->consultarCep(); break;
     }
 } catch (Throwable $erro) {
-    error_log('Falha interna na ação ' . $acao . ' (' . get_class($erro) . ').');
+    $sqlState = $erro instanceof PDOException && preg_match('/^[A-Z0-9]{5}$/D', (string) $erro->getCode())
+        ? '; SQLSTATE ' . $erro->getCode() : '';
+    error_log('Falha interna na ação ' . $acao . ' (' . get_class($erro) . $sqlState
+        . '; ' . basename($erro->getFile()) . ':' . $erro->getLine() . ').');
     http_response_code(500);
     if ($acao === 'saude') {
         header('Content-Type: application/json; charset=utf-8');

@@ -42,6 +42,9 @@ if ($url !== '') {
         throw new RuntimeException('Não foi possível conectar ao PostgreSQL. Confira a configuração da hospedagem.');
     }
     if (!$pdo->query("SELECT to_regclass('public.pedidos_cliente_id_idx')")->fetchColumn()) {
+        if ($ambiente === 'production') {
+            throw new RuntimeException('Importe docs/schema.sql no PostgreSQL antes de publicar a aplicação.');
+        }
         $pdo->beginTransaction();
         try {
             $pdo->query('SELECT pg_advisory_xact_lock(849273126)');
